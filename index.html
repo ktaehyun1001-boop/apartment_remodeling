@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="이주알림">
+<meta name="theme-color" content="#0a1628">
+<title>수지동부 이주알림</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a1628;
+  --bg2: #0f1e38;
+  --bg3: #162542;
+  --card: #13203a;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --green: #1a9e6e;
+  --green2: #22c78a;
+  --green-dim: rgba(26,158,110,0.15);
+  --blue: #2563eb;
+  --blue2: #3b82f6;
+  --blue-dim: rgba(37,99,235,0.15);
+  --amber: #d97706;
+  --amber2: #f59e0b;
+  --amber-dim: rgba(217,119,6,0.15);
+  --red: #dc2626;
+  --red-dim: rgba(220,38,38,0.15);
+  --text: #e8edf5;
+  --text2: #8fa3bf;
+  --text3: #4d6480;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,22,40,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: calc(var(--safe-top) + 14px) 20px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--green-dim);
+  border: 1px solid rgba(26,158,110,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.header-title { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+.header-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.header-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--bg3); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; color: var(--text2);
+  transition: background 0.2s;
+}
+.header-btn:active { background: var(--bg2); transform: scale(0.93); }
+
+/* SCROLL */
+.scroll { overflow-y: auto; height: calc(100dvh - 68px - var(--safe-top)); padding: 16px 16px calc(16px + var(--safe-bottom)); }
+
+/* STATUS HERO */
+.status-hero {
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s;
+}
+.status-hero.ok {
+  background: linear-gradient(135deg, rgba(26,158,110,0.18) 0%, rgba(26,158,110,0.06) 100%);
+  border: 1px solid rgba(26,158,110,0.25);
+}
+.status-hero.alert {
+  background: linear-gradient(135deg, rgba(37,99,235,0.22) 0%, rgba(37,99,235,0.08) 100%);
+  border: 1px solid rgba(59,130,246,0.35);
+}
+.status-hero.checking {
+  background: linear-gradient(135deg, rgba(217,119,6,0.15) 0%, rgba(217,119,6,0.05) 100%);
+  border: 1px solid rgba(245,158,11,0.25);
+}
+.status-glow {
+  position: absolute; top: -40px; right: -40px;
+  width: 120px; height: 120px; border-radius: 50%;
+  filter: blur(40px); opacity: 0.4;
+  pointer-events: none;
+}
+.status-hero.ok .status-glow { background: var(--green); }
+.status-hero.alert .status-glow { background: var(--blue2); }
+.status-hero.checking .status-glow { background: var(--amber2); }
+.status-dot-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pulse-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  position: relative;
+}
+.pulse-dot::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  opacity: 0;
+}
+.pulse-dot.green { background: var(--green2); }
+.pulse-dot.green::after { border: 1.5px solid var(--green2); animation: pulse 2s infinite; }
+.pulse-dot.blue { background: var(--blue2); }
+.pulse-dot.blue::after { border: 1.5px solid var(--blue2); animation: pulse 1.5s infinite; }
+.pulse-dot.amber { background: var(--amber2); animation: blink 0.8s infinite; }
+@keyframes pulse { 0%,100%{opacity:0;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.5)} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.status-label { font-size: 12px; font-weight: 500; }
+.status-hero.ok .status-label { color: var(--green2); }
+.status-hero.alert .status-label { color: var(--blue2); }
+.status-hero.checking .status-label { color: var(--amber2); }
+.status-main { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; line-height: 1.3; }
+.status-desc { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.last-check-row {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.last-check-row span { font-size: 11px; color: var(--text3); }
+.last-check-row .mono { font-family: 'DM Mono', monospace; color: var(--text2); }
+
+/* CHECK BUTTON */
+.check-btn {
+  width: 100%; padding: 15px;
+  border-radius: var(--radius-sm);
+  border: none; cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: -0.2px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.2s;
+  margin-bottom: 12px;
+  background: var(--green);
+  color: #fff;
+  position: relative; overflow: hidden;
+}
+.check-btn:active { transform: scale(0.97); }
+.check-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.check-btn .spinner {
+  width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* CARDS */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 16px 0;
+  font-size: 11px; font-weight: 700;
+  color: var(--text3);
+  letter-spacing: 0.8px; text-transform: uppercase;
+}
+
+/* INFO GRID */
+.info-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: var(--border);
+  margin: 12px 0 0;
+}
+.info-cell {
+  background: var(--card);
+  padding: 14px 16px;
+}
+.info-cell:last-child:nth-child(odd) { grid-column: span 2; }
+.info-cell .lbl { font-size: 10px; color: var(--text3); font-weight: 500; margin-bottom: 4px; letter-spacing: 0.3px; }
+.info-cell .val { font-size: 14px; font-weight: 700; color: var(--text); }
+.info-cell .val.green { color: var(--green2); }
+
+/* STEPS */
+.steps-list { padding: 14px 16px; }
+.step-row {
+  display: flex; gap: 12px;
+  position: relative;
+}
+.step-row:not(:last-child)::before {
+  content: ''; position: absolute;
+  left: 13px; top: 28px; bottom: -4px;
+  width: 1px;
+}
+.step-row.done::before { background: rgba(26,158,110,0.4); }
+.step-row.active::before { background: linear-gradient(to bottom, rgba(37,99,235,0.4), transparent); }
+.step-row.todo::before { background: var(--border); }
+.step-row + .step-row { margin-top: 4px; }
+.step-icon {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 12px; margin-top: 2px;
+}
+.step-row.done .step-icon { background: var(--green-dim); border: 1.5px solid var(--green); color: var(--green2); }
+.step-row.active .step-icon {
+  background: var(--blue-dim); border: 1.5px solid var(--blue2); color: var(--blue2);
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.12);
+}
+.step-row.todo .step-icon { background: var(--bg3); border: 1px solid var(--border2); color: var(--text3); }
+.step-body { flex: 1; padding-bottom: 16px; }
+.step-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+.step-row.todo .step-name { color: var(--text3); }
+.step-badge {
+  display: inline-block;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+  letter-spacing: 0.2px;
+}
+.badge-done { background: var(--green-dim); color: var(--green2); border: 1px solid rgba(26,158,110,0.2); }
+.badge-active { background: var(--blue-dim); color: var(--blue2); border: 1px solid rgba(59,130,246,0.2); }
+.badge-todo { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+
+/* TIMELINE */
+.timeline-list { padding: 4px 0 0; }
+.tl-row {
+  display: flex; align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.tl-row:last-child { border-bottom: none; }
+.tl-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.tl-dot.done { background: var(--green); }
+.tl-dot.active { background: var(--blue2); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+.tl-dot.todo { background: var(--text3); }
+.tl-label { flex: 1; font-size: 13px; color: var(--text2); }
+.tl-label.active { color: var(--text); font-weight: 500; }
+.tl-date { font-family: 'DM Mono', monospace; font-size: 12px; }
+.tl-date.done { color: var(--green2); }
+.tl-date.active { color: var(--blue2); font-weight: 500; }
+.tl-date.todo { color: var(--text3); }
+
+/* LINK CARDS */
+.link-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+  text-decoration: none; color: inherit;
+}
+.link-row:last-child { border-bottom: none; }
+.link-row:active { background: var(--bg3); }
+.link-ico {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--green-dim); border: 1px solid rgba(26,158,110,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+  flex-shrink: 0;
+}
+.link-info { flex: 1; }
+.link-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+.link-url { font-size: 11px; color: var(--text3); }
+.link-arrow { font-size: 16px; color: var(--text3); }
+
+/* HISTORY */
+.hist-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.hist-row:last-child { border-bottom: none; }
+.hist-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.hist-info { flex: 1; }
+.hist-status { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+.hist-status.ok { color: var(--green2); }
+.hist-status.alert { color: var(--blue2); }
+.hist-time { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); }
+
+/* NOTICE */
+.notice {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 12px;
+}
+.notice-ico { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.notice p { font-size: 12px; color: var(--text3); line-height: 1.7; }
+
+/* KEYWORDS */
+.kw-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; }
+.kw-tag {
+  font-size: 11px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px;
+  background: var(--green-dim); color: var(--green2);
+  border: 1px solid rgba(26,158,110,0.2);
+}
+
+/* PROGRESS BAR */
+.progress-wrap { padding: 14px 16px; }
+.progress-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.progress-top span { font-size: 12px; color: var(--text2); }
+.progress-top .pct { font-family: 'DM Mono', monospace; color: var(--green2); font-weight: 500; }
+.progress-track {
+  height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--green) 0%, var(--green2) 100%);
+  width: 0; transition: width 1s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--card); border: 1px solid var(--border2);
+  padding: 12px 20px; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  z-index: 999; white-space: nowrap;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+  opacity: 0; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* TABS */
+.tabs {
+  display: flex; gap: 0;
+  background: var(--bg3); border-radius: var(--radius-sm);
+  padding: 3px; margin-bottom: 14px;
+}
+.tab {
+  flex: 1; text-align: center; padding: 8px;
+  font-size: 13px; font-weight: 500; border-radius: 8px;
+  cursor: pointer; color: var(--text3); transition: all 0.2s;
+}
+.tab.active { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+/* SECTION */
+.section { display: none; }
+.section.active { display: block; }
+
+/* INSTALL BANNER */
+.install-banner {
+  background: linear-gradient(135deg, rgba(26,158,110,0.15), rgba(26,158,110,0.05));
+  border: 1px solid rgba(26,158,110,0.2);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+  display: flex; gap: 10px; align-items: center;
+  margin-bottom: 12px; cursor: pointer;
+  transition: background 0.2s;
+}
+.install-banner:active { background: rgba(26,158,110,0.2); }
+.install-banner .ib-ico { font-size: 20px; flex-shrink: 0; }
+.install-banner .ib-text { flex: 1; }
+.install-banner .ib-title { font-size: 13px; font-weight: 600; color: var(--green2); margin-bottom: 1px; }
+.install-banner .ib-desc { font-size: 11px; color: var(--text3); }
+.install-banner .ib-arrow { font-size: 16px; color: var(--green2); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="header-icon">🏠</div>
+    <div>
+      <div class="header-title">수지동부 이주알림</div>
+      <div class="header-sub">풍덕천동 664 · 리모델링</div>
+    </div>
+  </div>
+  <div class="header-btn" onclick="runCheck()" id="refreshBtn" title="새로고침">⟳</div>
+</header>
+
+<div class="scroll">
+
+  <div id="installBanner" class="install-banner" style="display:none" onclick="installPWA()">
+    <div class="ib-ico">📲</div>
+    <div class="ib-text">
+      <div class="ib-title">홈 화면에 추가하기</div>
+      <div class="ib-desc">아이콘으로 바로 접근 가능</div>
+    </div>
+    <div class="ib-arrow">›</div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('home',this)">현황</div>
+    <div class="tab" onclick="showTab('monitor',this)">모니터링</div>
+    <div class="tab" onclick="showTab('info',this)">단지정보</div>
+  </div>
+
+  <!-- 홈 탭 -->
+  <div id="tab-home" class="section active">
+
+    <!-- 상태 히어로 -->
+    <div class="status-hero ok" id="statusHero">
+      <div class="status-glow"></div>
+      <div class="status-dot-row">
+        <div class="pulse-dot green" id="statusDot"></div>
+        <span class="status-label" id="statusLabel">모니터링 중</span>
+      </div>
+      <div class="status-main" id="statusMain">이주 공지 없음</div>
+      <div class="status-desc" id="statusDesc">아직 이주 관련 공지가 올라오지 않았습니다.<br>공지가 감지되면 즉시 알림을 드립니다.</div>
+      <div class="last-check-row">
+        <span>마지막 확인</span>
+        <span class="mono" id="lastCheckTime">—</span>
+      </div>
+    </div>
+
+    <!-- 확인 버튼 -->
+    <button class="check-btn" id="checkBtn" onclick="runCheck()">
+      <span id="checkBtnIcon">🔍</span>
+      <span id="checkBtnText">지금 바로 확인하기</span>
+    </button>
+
+    <!-- 추진 단계 -->
+    <div class="card">
+      <div class="card-header">추진 단계</div>
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span>사업 진행률</span>
+          <span class="pct" id="progressPct">55%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div class="steps-list">
+        <div class="step-row done">
+          <div class="step-icon">✓</div>
+          <div class="step-body">
+            <div class="step-name">조합 설립</div>
+            <span class="step-badge badge-done">완료 · 2019.09</span>
+          </div>
+        </div>
+        <div class="step-row done">
+          <div class="step-icon">✓</div>
+          <div class="step-body">
+            <div class="step-name">안전진단</div>
+            <span class="step-badge badge-done">완료</span>
+          </div>
+        </div>
+        <div class="step-row done">
+          <div class="step-icon">✓</div>
+          <div class="step-body">
+            <div class="step-name">시공사 선정 (포스코이앤씨)</div>
+            <span class="step-badge badge-done">완료</span>
+          </div>
+        </div>
+        <div class="step-row done">
+          <div class="step-icon">✓</div>
+          <div class="step-body">
+            <div class="step-name">건축심의</div>
+            <span class="step-badge badge-done">완료</span>
+          </div>
+        </div>
+        <div class="step-row done">
+          <div class="step-icon">✓</div>
+          <div class="step-body">
+            <div class="step-name">사업계획승인</div>
+            <span class="step-badge badge-done">완료</span>
+          </div>
+        </div>
+        <div class="step-row active">
+          <div class="step-icon">◎</div>
+          <div class="step-body">
+            <div class="step-name">분담금 확정 · 이주 준비</div>
+            <span class="step-badge badge-active">진행 중</span>
+          </div>
+        </div>
+        <div class="step-row todo">
+          <div class="step-icon">○</div>
+          <div class="step-body">
+            <div class="step-name">주민 이주</div>
+            <span class="step-badge badge-todo">예정</span>
+          </div>
+        </div>
+        <div class="step-row todo">
+          <div class="step-icon">○</div>
+          <div class="step-body">
+            <div class="step-name">착공</div>
+            <span class="step-badge badge-todo">예정</span>
+          </div>
+        </div>
+        <div class="step-row todo">
+          <div class="step-icon">○</div>
+          <div class="step-body">
+            <div class="step-name">준공 · 입주</div>
+            <span class="step-badge badge-todo">2028년 목표</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 바로가기 -->
+    <div class="card">
+      <div class="card-header">바로가기</div>
+      <a class="link-row" href="https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp" target="_blank">
+        <div class="link-ico">🏛️</div>
+        <div class="link-info">
+          <div class="link-title">용인시청 리모델링 사업현황</div>
+          <div class="link-url">yongin.go.kr</div>
+        </div>
+        <div class="link-arrow">›</div>
+      </a>
+      <a class="link-row" href="https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_01.jsp" target="_blank">
+        <div class="link-ico">📋</div>
+        <div class="link-info">
+          <div class="link-title">용인시청 주택 공지사항</div>
+          <div class="link-url">yongin.go.kr</div>
+        </div>
+        <div class="link-arrow">›</div>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- 모니터링 탭 -->
+  <div id="tab-monitor" class="section">
+
+    <div class="notice">
+      <div class="notice-ico">ℹ️</div>
+      <p>아래 버튼을 누르면 용인시청 홈페이지를 직접 확인합니다. 브라우저 정책상 백그라운드 자동 알림은 지원되지 않으므로, <strong>즐겨찾기 후 주기적으로 방문</strong>하거나 홈 화면에 추가해 주세요.</p>
+    </div>
+
+    <button class="check-btn" id="checkBtn2" onclick="runCheck()">
+      <span id="checkBtnIcon2">🔍</span>
+      <span id="checkBtnText2">지금 용인시청 확인하기</span>
+    </button>
+
+    <!-- 확인 이력 -->
+    <div class="card">
+      <div class="card-header">확인 이력</div>
+      <div id="historyList">
+        <div class="hist-row">
+          <div class="hist-icon">💤</div>
+          <div class="hist-info">
+            <div class="hist-status ok">아직 확인 이력이 없습니다</div>
+            <div class="hist-time">위 버튼을 눌러 첫 확인을 해보세요</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 감지 키워드 -->
+    <div class="card">
+      <div class="card-header">감지 키워드</div>
+      <div class="kw-wrap">
+        <span class="kw-tag">이주공고</span>
+        <span class="kw-tag">이주안내</span>
+        <span class="kw-tag">이주 시작</span>
+        <span class="kw-tag">이주기간</span>
+        <span class="kw-tag">이주비</span>
+        <span class="kw-tag">착공</span>
+        <span class="kw-tag">동부아파트 이주</span>
+        <span class="kw-tag">이주 예정</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 단지정보 탭 -->
+  <div id="tab-info" class="section">
+
+    <div class="card">
+      <div class="card-header">단지 개요</div>
+      <div class="info-grid">
+        <div class="info-cell">
+          <div class="lbl">위치</div>
+          <div class="val" style="font-size:12px">풍덕천동 664번지</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">준공연도</div>
+          <div class="val">1995년</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">현재 세대수</div>
+          <div class="val">612세대</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">리모델링 후</div>
+          <div class="val green">680세대</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">현재 규모</div>
+          <div class="val" style="font-size:12px">지하1~지상17층</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">리모델링 후</div>
+          <div class="val green" style="font-size:12px">지하5~지상20층</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">증가 세대</div>
+          <div class="val green">+68세대</div>
+        </div>
+        <div class="info-cell">
+          <div class="lbl">시공사</div>
+          <div class="val" style="font-size:12px">포스코이앤씨</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">일정</div>
+      <div class="timeline-list">
+        <div class="tl-row">
+          <div class="tl-dot done"></div>
+          <div class="tl-label">조합 설립</div>
+          <div class="tl-date done">2019.09</div>
+        </div>
+        <div class="tl-row">
+          <div class="tl-dot done"></div>
+          <div class="tl-label">사업계획승인</div>
+          <div class="tl-date done">2024년</div>
+        </div>
+        <div class="tl-row">
+          <div class="tl-dot active"></div>
+          <div class="tl-label active">🔔 이주 (목표)</div>
+          <div class="tl-date active">2026년</div>
+        </div>
+        <div class="tl-row">
+          <div class="tl-dot todo"></div>
+          <div class="tl-label">착공</div>
+          <div class="tl-date todo">미정</div>
+        </div>
+        <div class="tl-row">
+          <div class="tl-dot todo"></div>
+          <div class="tl-label">준공 · 입주</div>
+          <div class="tl-date todo">2028년</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notice">
+      <div class="notice-ico">⚠️</div>
+      <p>전세 세입자는 이주 공고 후 이주비 대출, 이사 준비 등에 시간이 필요합니다. 공지가 올라오면 바로 조합 또는 집주인에게 연락하세요.</p>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// PWA 설치 프롬프트
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('installBanner').style.display = 'none';
+    });
+  }
+}
+
+// 탭
+function showTab(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+// 토스트
+function showToast(msg, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// 로컬스토리지 기반 이력
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('checkHistory') || '[]'); } catch { return []; }
+}
+function saveHistory(h) {
+  try { localStorage.setItem('checkHistory', JSON.stringify(h.slice(0, 20))); } catch {}
+}
+function saveLastCheck(time) {
+  try { localStorage.setItem('lastCheck', time); } catch {}
+}
+function getLastCheck() {
+  try { return localStorage.getItem('lastCheck'); } catch { return null; }
+}
+
+// 시간 포맷
+function fmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+// 상태 UI 업데이트
+function setStatus(state, main, desc) {
+  const hero = document.getElementById('statusHero');
+  const dot = document.getElementById('statusDot');
+  const label = document.getElementById('statusLabel');
+  const mainEl = document.getElementById('statusMain');
+  const descEl = document.getElementById('statusDesc');
+  hero.className = 'status-hero ' + state;
+  dot.className = 'pulse-dot ' + (state === 'ok' ? 'green' : state === 'alert' ? 'blue' : 'amber');
+  label.textContent = state === 'ok' ? '모니터링 중' : state === 'alert' ? '⚠️ 공지 감지됨!' : '확인 중...';
+  mainEl.textContent = main;
+  descEl.innerHTML = desc;
+}
+
+function setChecking(on) {
+  const btn = document.getElementById('checkBtn');
+  const btn2 = document.getElementById('checkBtn2');
+  const icon1 = document.getElementById('checkBtnIcon');
+  const icon2 = document.getElementById('checkBtnIcon2');
+  const txt1 = document.getElementById('checkBtnText');
+  const txt2 = document.getElementById('checkBtnText2');
+  if (on) {
+    btn.disabled = btn2.disabled = true;
+    icon1.outerHTML = '<span id="checkBtnIcon"><span class="spinner"></span></span>';
+    icon2.outerHTML = '<span id="checkBtnIcon2"><span class="spinner"></span></span>';
+    txt1.textContent = txt2.textContent = '확인 중...';
+    setStatus('checking', '확인 중...', '용인시청 홈페이지를 확인하고 있습니다.');
+  } else {
+    btn.disabled = btn2.disabled = false;
+    document.getElementById('checkBtnIcon').outerHTML = '<span id="checkBtnIcon">🔍</span>';
+    document.getElementById('checkBtnIcon2').outerHTML = '<span id="checkBtnIcon2">🔍</span>';
+    txt1.textContent = '지금 바로 확인하기';
+    txt2.textContent = '지금 용인시청 확인하기';
+  }
+}
+
+// 이력 렌더
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const h = getHistory();
+  if (!h.length) {
+    list.innerHTML = `<div class="hist-row"><div class="hist-icon">💤</div><div class="hist-info"><div class="hist-status ok">아직 확인 이력이 없습니다</div><div class="hist-time">위 버튼을 눌러 첫 확인을 해보세요</div></div></div>`;
+    return;
+  }
+  list.innerHTML = h.map(r => `
+    <div class="hist-row">
+      <div class="hist-icon">${r.alert ? '⚠️' : '✅'}</div>
+      <div class="hist-info">
+        <div class="hist-status ${r.alert ? 'alert' : 'ok'}">${r.alert ? '이주 관련 내용 감지!' : '공지 없음'}</div>
+        <div class="hist-time">${fmtTime(r.time)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// 실제 체크 (CORS 우회: 용인시청 직접 fetch 대신 링크 유도)
+async function runCheck() {
+  setChecking(true);
+  const now = new Date().toISOString();
+
+  try {
+    // CORS 제한으로 직접 크롤링 불가 → fetch로 시도, 실패시 안내
+    let alertFound = false;
+    let errorOccurred = false;
+
+    try {
+      const res = await fetch(
+        'https://www.yongin.go.kr/home/www/www09/www09_03/www09_03_14/www09_03_14_03.jsp',
+        { signal: AbortSignal.timeout(8000) }
+      );
+      const text = await res.text();
+      const keywords = ['이주공고','이주안내','이주 시작','이주기간','이주비','착공','동부아파트 이주'];
+      const dongbuKw = ['동부아파트','수지동부','풍덕천동 664'];
+      const hasDongbu = dongbuKw.some(k => text.includes(k));
+      const hasKeyword = keywords.some(k => text.includes(k));
+      alertFound = hasDongbu && hasKeyword;
+    } catch (e) {
+      // CORS 차단된 경우 — 직접 방문 유도
+      errorOccurred = true;
+    }
+
+    saveLastCheck(now);
+    document.getElementById('lastCheckTime').textContent = fmtTime(now);
+
+    const hist = getHistory();
+    hist.unshift({ time: now, alert: alertFound, error: errorOccurred });
+    saveHistory(hist);
+    renderHistory();
+
+    if (errorOccurred) {
+      setStatus('ok', '직접 확인이 필요합니다', '보안 정책으로 자동 확인이 제한됩니다.<br>아래 <b>용인시청 바로가기</b>를 눌러 직접 확인해 주세요.');
+      showToast('⚠️ 아래 링크로 직접 확인해 주세요');
+    } else if (alertFound) {
+      setStatus('alert', '⚠️ 이주 관련 내용 감지!', '용인시청에 이주 관련 내용이 올라왔습니다.<br>즉시 용인시청 페이지를 확인하세요!');
+      showToast('🚨 이주 관련 공지가 감지되었습니다!', 5000);
+      if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+    } else {
+      setStatus('ok', '이주 공지 없음', '아직 이주 관련 공지가 없습니다.<br>공지 감지 시 즉시 알려드립니다.');
+      showToast('✅ 확인 완료 — 아직 이주 공지 없음');
+    }
+  } catch (e) {
+    showToast('오류가 발생했습니다. 다시 시도해 주세요.');
+  } finally {
+    setChecking(false);
+  }
+}
+
+// 초기화
+function init() {
+  // 진행바 애니메이션
+  setTimeout(() => {
+    document.getElementById('progressFill').style.width = '55%';
+  }, 300);
+
+  // 마지막 확인 시간
+  const last = getLastCheck();
+  document.getElementById('lastCheckTime').textContent = fmtTime(last);
+
+  renderHistory();
+
+  // iOS Safari PWA 설치 유도 (안드로이드가 아닌 경우)
+  const isIOS = /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !isStandalone) {
+    document.getElementById('installBanner').style.display = 'flex';
+    document.querySelector('.ib-title').textContent = '홈 화면에 추가하기';
+    document.querySelector('.ib-desc').textContent = '공유 버튼 → "홈 화면에 추가"';
+    document.getElementById('installBanner').onclick = () => {
+      showToast('Safari 하단 공유(□↑) → "홈 화면에 추가" 탭!', 4000);
+    };
+  }
+}
+init();
+</script>
+</body>
+</html>
